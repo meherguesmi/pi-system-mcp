@@ -18,20 +18,42 @@ class PIClient:
     def __init__(
         self,
         base_url: str,
+        auth_mode: str = "basic",
         username: str | None = None,
         password: str | None = None,
+        bearer_token: str | None = None,
         verify_ssl: bool = True,
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        auth = (username, password) if username and password else None
+        headers = {"Accept": "application/json"}
+        auth: Any = None
+        if auth_mode == "basic":
+            if not (username and password):
+                raise PIConfigError("basic auth requires PI_USERNAME and PI_PASSWORD")
+            auth = (username, password)
+        elif auth_mode == "bearer":
+            if not bearer_token:
+                raise PIConfigError("bearer auth requires PI_BEARER_TOKEN")
+            headers["Authorization"] = f"Bearer {bearer_token}"
+        elif auth_mode == "kerberos":
+            try:
+                from httpx_gssapi import OPTIONAL, GSSAPIAuth
+            except ImportError as exc:
+                raise PIConfigError(
+                    'kerberos auth requires the extra: pip install "pi-system-mcp[kerberos]"'
+                ) from exc
+            auth = GSSAPIAuth(mutual_authentication=OPTIONAL)
+        elif auth_mode != "anonymous":
+            raise PIConfigError(f"unknown PI_AUTH_MODE: {auth_mode}")
+
         self._http = httpx.Client(
             base_url=base_url.rstrip("/") + "/",
             auth=auth,
             verify=verify_ssl,
             timeout=timeout,
             transport=transport,
-            headers={"Accept": "application/json"},
+            headers=headers,
         )
 
     @classmethod
@@ -40,10 +62,15 @@ class PIClient:
         if not base_url:
             raise PIConfigError("PI_WEB_API_URL must be set, e.g. https://pi-server/piwebapi")
         verify = os.environ.get("PI_VERIFY_SSL", "true").lower() not in ("false", "0", "no")
+        username = os.environ.get("PI_USERNAME")
+        password = os.environ.get("PI_PASSWORD")
+        default_mode = "basic" if username or password else "anonymous"
         return cls(
             base_url=base_url,
-            username=os.environ.get("PI_USERNAME"),
-            password=os.environ.get("PI_PASSWORD"),
+            auth_mode=os.environ.get("PI_AUTH_MODE", default_mode).lower(),
+            username=username,
+            password=password,
+            bearer_token=os.environ.get("PI_BEARER_TOKEN"),
             verify_ssl=verify,
         )
 
@@ -120,3 +147,45 @@ class PIClient:
 
     def get_attribute_value(self, attribute_web_id: str) -> dict[str, Any]:
         return self._get(f"attributes/{attribute_web_id}/value")
+
+    def list_child_elements(self, element_web_id: str) -> list[dict[str, Any]]:
+        return self._get(f"elements/{element_web_id}/elements").get("Items", [])
+
+    def search_attributes(
+        self, element_web_id: str, name_filter: str, search_full_hierarchy: bool = False
+    ) -> list[dict[str, Any]]:
+        return self._get(
+            f"elements/{element_web_id}/attributes",
+            nameFilter=name_filter,
+            searchFullHierarchy=str(search_full_hierarchy).lower(),
+        ).get("Items", [])
+
+    def search_event_frames(
+        self,
+        database_web_id: str,
+        start_time: str,
+        end_time: str,
+        name_filter: str | None = None,
+        template_name: str | None = None,
+        max_count: int = 100,
+    ) -> list[dict[str, Any]]:
+        return self._get(
+            f"assetdatabases/{database_web_id}/eventframes",
+            startTime=start_time,
+            endTime=end_time,
+            nameFilter=name_filter,
+            templateName=template_name,
+            maxCount=max_count,
+        ).get("Items", [])
+
+    def list_element_templates(self, database_web_id: str) -> list[dict[str, Any]]:
+        return self._get(f"assetdatabases/{database_web_id}/elementtemplates").get("Items", [])
+
+    def list_element_categories(self, database_web_id: str) -> list[dict[str, Any]]:
+        return self._get(f"assetdatabases/{database_web_id}/elementcategories").get("Items", [])
+
+    def get_point(self, web_id: str) -> dict[str, Any]:
+        return self._get(f"points/{web_id}")
+
+    def get_point_end(self, web_id: str) -> dict[str, Any]:
+        return self._get(f"streams/{web_id}/end")

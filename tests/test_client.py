@@ -57,7 +57,68 @@ def test_client_only_issues_get_requests():
     client.list_asset_servers()
     client.get_point_value("P1")
     client.get_element_attributes("E1")
+    client.search_event_frames("D1", "*-1d", "*", template_name="T")
+    client.list_child_elements("E1")
     assert set(methods) == {"GET"}
+
+
+def test_search_event_frames_sends_template_and_range():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"Items": []})
+
+    make_client(handler).search_event_frames("D1", "*-1d", "*", template_name="Batch")
+
+    assert "/assetdatabases/D1/eventframes" in seen["url"]
+    assert "templateName=Batch" in seen["url"]
+    assert "nameFilter" not in seen["url"]
+
+
+def test_search_attributes_sends_hierarchy_flag():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"Items": []})
+
+    make_client(handler).search_attributes("E1", "Temp*", search_full_hierarchy=True)
+
+    assert "searchFullHierarchy=true" in seen["url"]
+
+
+def test_bearer_mode_sends_token():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers.get("authorization")
+        return httpx.Response(200, json={"Items": []})
+
+    client = PIClient(
+        BASE,
+        auth_mode="bearer",
+        bearer_token="abc",
+        transport=httpx.MockTransport(handler),
+    )
+    client.list_data_servers()
+    assert seen["auth"] == "Bearer abc"
+
+
+def test_anonymous_mode_sends_no_auth_header():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers.get("authorization")
+        return httpx.Response(200, json={"Items": []})
+
+    PIClient(BASE, auth_mode="anonymous", transport=httpx.MockTransport(handler)).list_data_servers()
+    assert seen["auth"] is None
+
+
+def test_basic_mode_requires_credentials():
+    with pytest.raises(PIConfigError):
+        PIClient(BASE, auth_mode="basic")
 
 
 def test_from_env_requires_url(monkeypatch):

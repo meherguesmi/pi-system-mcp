@@ -9,8 +9,16 @@ It exposes tools to browse PI Data Archive points, read current and historical v
 | Variable | Required | Description |
 | --- | --- | --- |
 | `PI_WEB_API_URL` | yes | Base URL, e.g. `https://pi-server/piwebapi` |
-| `PI_USERNAME` / `PI_PASSWORD` | no | Basic auth credentials. Omit to use the server's default auth. |
+| `PI_AUTH_MODE` | no | `basic`, `bearer`, `kerberos`, or `anonymous`. Defaults to `basic` if credentials are set, otherwise `anonymous`. |
+| `PI_USERNAME` / `PI_PASSWORD` | for `basic` | Basic auth credentials. |
+| `PI_BEARER_TOKEN` | for `bearer` | Bearer token sent as `Authorization: Bearer ...`. |
 | `PI_VERIFY_SSL` | no | Set `false` only for test servers with self-signed certificates. Default `true`. |
+
+Kerberos needs the optional extra and a valid ticket (`kinit`) on the host:
+
+```bash
+pip install -e ".[kerberos]"
+```
 
 ## Install and run
 
@@ -38,8 +46,10 @@ Example MCP client entry:
 
 ## Tools
 
-- Data Archive: `list_data_servers`, `get_point_by_path`, `search_points`, `get_point_value`, `get_point_recorded`, `get_point_summary`
-- Asset Framework: `list_asset_servers`, `list_asset_databases`, `search_elements`, `get_element_by_path`, `get_element_attributes`, `get_attribute_value`
+All tools are read-only.
+
+- Data Archive: `list_data_servers`, `get_point_by_path`, `get_point`, `search_points`, `get_point_value`, `get_point_values`, `get_point_end`, `get_point_recorded`, `get_point_summary`
+- Asset Framework: `list_asset_servers`, `list_asset_databases`, `search_elements`, `get_element_by_path`, `list_child_elements`, `get_element_attributes`, `search_attributes`, `get_attribute_value`, `search_event_frames`, `list_element_templates`, `list_element_categories`
 
 Typical flow: `list_data_servers` → `search_points` → `get_point_value` or `get_point_recorded` using the returned `WebId`.
 

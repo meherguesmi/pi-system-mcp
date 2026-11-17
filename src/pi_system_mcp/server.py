@@ -12,6 +12,7 @@ from .client import PIClient
 mcp = FastMCP("pi-system")
 
 _client: PIClient | None = None
+MAX_BULK = 100
 
 
 def get_client() -> PIClient:
@@ -108,6 +109,80 @@ def get_element_attributes(element_web_id: str) -> str:
 def get_attribute_value(attribute_web_id: str) -> str:
     """Get the current value of an AF attribute."""
     return _json(get_client().get_attribute_value(attribute_web_id))
+
+
+@mcp.tool()
+def list_child_elements(element_web_id: str) -> str:
+    """List the child elements of an AF element."""
+    return _json(get_client().list_child_elements(element_web_id))
+
+
+@mcp.tool()
+def search_attributes(
+    element_web_id: str, name_filter: str, search_full_hierarchy: bool = False
+) -> str:
+    """Search attributes by name under an AF element.
+
+    Set search_full_hierarchy to include attributes of all descendant elements.
+    """
+    return _json(
+        get_client().search_attributes(element_web_id, name_filter, search_full_hierarchy)
+    )
+
+
+@mcp.tool()
+def search_event_frames(
+    database_web_id: str,
+    start_time: str,
+    end_time: str,
+    name_filter: str = "",
+    template_name: str = "",
+    max_count: int = 100,
+) -> str:
+    """Find AF event frames in a database between two times, optionally by name or template."""
+    return _json(
+        get_client().search_event_frames(
+            database_web_id,
+            start_time,
+            end_time,
+            name_filter or None,
+            template_name or None,
+            max_count,
+        )
+    )
+
+
+@mcp.tool()
+def list_element_templates(database_web_id: str) -> str:
+    """List element templates in an AF database."""
+    return _json(get_client().list_element_templates(database_web_id))
+
+
+@mcp.tool()
+def list_element_categories(database_web_id: str) -> str:
+    """List element categories in an AF database."""
+    return _json(get_client().list_element_categories(database_web_id))
+
+
+@mcp.tool()
+def get_point(web_id: str) -> str:
+    """Get PI point details (name, path, units, data type) by WebId."""
+    return _json(get_client().get_point(web_id))
+
+
+@mcp.tool()
+def get_point_end(web_id: str) -> str:
+    """Get the most recent archived value of a PI point."""
+    return _json(get_client().get_point_end(web_id))
+
+
+@mcp.tool()
+def get_point_values(web_ids: list[str]) -> str:
+    """Get current snapshot values for several PI points in one call (max 100 WebIds)."""
+    if len(web_ids) > MAX_BULK:
+        raise ValueError(f"at most {MAX_BULK} WebIds per call")
+    client = get_client()
+    return _json({web_id: client.get_point_value(web_id) for web_id in web_ids})
 
 
 def main() -> None:
