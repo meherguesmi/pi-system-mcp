@@ -24,8 +24,10 @@ class PIClient:
         bearer_token: str | None = None,
         verify_ssl: bool | str = True,
         timeout: float = 30.0,
+        max_count: int = 1000,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
+        self.max_count = max_count
         headers = {"Accept": "application/json"}
         auth: Any = None
         if auth_mode == "basic":
@@ -79,6 +81,7 @@ class PIClient:
             password=password,
             bearer_token=os.environ.get("PI_BEARER_TOKEN"),
             verify_ssl=verify,
+            max_count=int(os.environ.get("PI_MAX_COUNT", "1000")),
         )
 
     def close(self) -> None:
@@ -86,6 +89,9 @@ class PIClient:
 
     def _get(self, path: str, **params: Any) -> Any:
         clean = {k: v for k, v in params.items() if v is not None}
+        for key in ("maxCount", "intervals"):
+            if key in clean:
+                clean[key] = max(1, min(int(clean[key]), self.max_count))
         response = self._http.get(path.lstrip("/"), params=clean)
         response.raise_for_status()
         return response.json()

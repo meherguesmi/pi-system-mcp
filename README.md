@@ -13,6 +13,7 @@ It exposes tools to browse PI Data Archive points, read current and historical v
 | `PI_USERNAME` / `PI_PASSWORD` | for `basic` | Basic auth credentials. |
 | `PI_BEARER_TOKEN` | for `bearer` | Bearer token sent as `Authorization: Bearer ...`. |
 | `PI_CA_FILE` | no | Path to a PEM CA bundle for servers that use a private CA. Ignored when `PI_VERIFY_SSL=false`. |
+| `PI_MAX_COUNT` | no | Upper limit applied to `maxCount` and plot `intervals` on every request. Default `1000`. |
 | `PI_VERIFY_SSL` | no | Set `false` only for test servers with self-signed certificates. Default `true`. |
 
 Kerberos needs the optional extra and a valid ticket (`kinit`) on the host:
@@ -55,6 +56,14 @@ All tools are read-only.
 - Server: `get_system_status`
 
 Typical flow: `list_data_servers` → `search_points` → `get_point_value` or `get_point_recorded` using the returned `WebId`.
+
+## Running against a PI System on your laptop
+
+- Use the PI Web API URL of the local install, for example `https://localhost/piwebapi`. A local install often has a self-signed certificate: set `PI_CA_FILE` to its exported PEM, or `PI_VERIFY_SSL=false` for local testing only.
+- Use a dedicated PI identity with read-only access, such as a mapping to a read-only PI identity, rather than an administrator account. The server only sends GET requests, but PI security should enforce read-only too.
+- Windows Kerberos or NTLM login is not supported on Windows by the optional `kerberos` extra, which needs GSSAPI. Use Basic or Bearer auth on a Windows laptop, or ask your PI administrator what PI Web API accepts.
+- Keep credentials in environment variables or your MCP client's secret store. Do not commit them.
+- Tool results are sent to the AI model you use. Check that your company allows that for your process data.
 
 ## Agent and skills
 

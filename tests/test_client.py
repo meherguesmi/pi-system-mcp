@@ -173,3 +173,16 @@ def test_ca_file_env_sets_verify(monkeypatch):
     PIClient.from_env()
 
     assert captured["verify"] == "/does/not/matter.pem"
+
+
+def test_max_count_is_capped():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"Items": []})
+
+    c = PIClient(BASE, auth_mode="anonymous", max_count=50, transport=httpx.MockTransport(handler))
+    c.get_point_recorded("P1", "*-1d", "*", max_count=100000)
+
+    assert "maxCount=50" in seen["url"]
