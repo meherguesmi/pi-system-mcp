@@ -16,6 +16,15 @@ Sources:
 - https://docs.aveva.com/bundle/pi-server-l-da-smt
 - https://docs.aveva.com/bundle/pi-server-f-da-smt/page/1021263.html
 
+## Creating points
+
+- Points can be created in PI SMT, with PI Builder, or from the command line.
+- piconfig creates a point with a `@table pipoint` block in `@mode create`. Columns include `Tag`, `pointtype`, `pointsource`, and `descriptor`. End the block with `@ends`.
+- PowerShell can do the same with `Get-PIDataArchiveConnection`, then `New-PIPoint -PointName ... -PointType ... -PointSource`.
+- After creating points, verify them in PI SMT or with the PI Builder query.
+
+Source: https://docs.aveva.com/bundle/pi-server-s-da-admin/page/1509131.html
+
 ## Security
 
 - Security settings can be made stricter in PI SMT. The docs recommend disabling the least secure authentication method, which is explicit PI user accounts on the Data Archive.

@@ -18,6 +18,16 @@ description: Expert guidance on PI Asset Framework (AF) attribute data reference
 
 Source: https://docs.aveva.com/bundle/pi-server-f-af-pse/page/1018613.html
 
+## Creating points from a template
+
+- The attribute template must use the Tag Creation option for its PI point data reference.
+- Tag name can use substitution parameters, so AF builds a unique name for each element's point.
+- Set the point class and point type in Tag Creation Settings. You can import attribute values from an existing point.
+- Right-click the attribute and choose Create or Update Data Reference. This works for elements that were created from the template.
+- After creation, values may show as `Pt. Created` until the interface writes them to the Data Archive.
+
+Source: https://docs.aveva.com/bundle/pi-server-f-af-pse/page/1022659.html
+
 ## Diagnosing a missing or wrong value
 
 - Check the configuration string first. A wrong path or a missing server name is the most common cause. Compare it with the point you expect.

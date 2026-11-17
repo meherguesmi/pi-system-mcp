@@ -16,6 +16,16 @@ Sources:
 - https://docs.aveva.com/bundle/af-sdk/page/html/af-sdk-overview.htm
 - https://docs.aveva.com/bundle/af-sdk/page/html/Methods_T_OSIsoft_AF_Asset_AFElement.htm
 
+## Reading attribute values
+
+- `AFAttribute.GetValue` gets a value from the data reference. Overloads take an `AFTimeRange`, an `AFTime`, or an `AFCase`, and an optional units-of-measure argument.
+- `AFAttribute.GetValues` returns a collection of `AFValue` for a time range. Use it for a series rather than a single value.
+- `AFAttributes.GetValue` does the same for a list of attributes in one call.
+
+Sources:
+- https://docs.aveva.com/bundle/af-sdk/page/html/Methods_T_OSIsoft_AF_Asset_AFAttribute.htm
+- https://docs.aveva.com/bundle/af-sdk/page/html/Methods_T_OSIsoft_AF_Asset_AFAttributes.htm
+
 ## Loading and querying
 
 - `LoadAttributes` partially loads a list of elements with the attributes you name. Use it to avoid loading every attribute when you only need a few.

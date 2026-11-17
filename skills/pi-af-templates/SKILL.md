@@ -17,6 +17,16 @@ Sources:
 - https://docs.aveva.com/bundle/af-sdk/page/html/T_OSIsoft_AF_Asset_AFElement.htm
 - https://docs.aveva.com/bundle/af-sdk/page/html/Methods_T_OSIsoft_AF_Asset_AFElementTemplate.htm
 
+## Creating elements and base templates
+
+- In PI System Explorer, create a template in the Library browser under Element Templates. A template can name a base template to inherit from. Blank names get an incremental suffix.
+- Add an attribute template for each property or data item the template should hold.
+- Create elements in the Elements browser by choosing New Element and then a template. Most General tab fields are then read-only, because the template controls them.
+
+Sources:
+- https://docs.aveva.com/bundle/pi-server-f-af-pse/page/1021818.html
+- https://docs.aveva.com/bundle/pi-server-f-af-pse/page/1022497.html
+
 ## Using templates with the MCP tools
 
 - `list_element_templates(database_web_id)` lists templates in a database. Use the names with `search_event_frames(template_name=...)`.
