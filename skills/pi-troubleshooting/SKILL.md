@@ -25,7 +25,7 @@ description: Diagnose errors and empty results from the pi-system MCP server and
 
 - No archive values: confirm the time window with `get_point_end`, then widen it.
 - Summary returns nothing: check that `summary_type` is valid and that the window has data.
-- Search returns nothing: remove the name filter, or check wildcards. Filters are case-insensitive but must match the name.
+- Search returns nothing: remove the name filter, or check the wildcard pattern (`*`, `?`) against the exact name.
 - Wrong values: check the point's units and data type with `get_point`.
 
 ## Reporting
