@@ -53,6 +53,13 @@ All tools are read-only.
 
 Typical flow: `list_data_servers` → `search_points` → `get_point_value` or `get_point_recorded` using the returned `WebId`.
 
+## Agent and skills
+
+- `agents/pi-system-agent.md` is an agent prompt. It routes PI questions to the right tools and skills, and it keeps the server's read-only rule.
+- `skills/*/SKILL.md` are guides for PI Web API, time strings, AF, templates, SMT, OMF, analytics, and troubleshooting.
+
+Install the agent and skills in a client that loads them, such as Claude Code or GitHub Copilot. Then register the MCP server above. The skills are based on search snippets of the AVEVA docs, not the full pages, so check the cited pages before relying on them.
+
 ## Tests
 
 ```bash
