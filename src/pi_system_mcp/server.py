@@ -66,13 +66,22 @@ def get_point_recorded(
 
 @mcp.tool()
 def get_point_summary(
-    web_id: str, start_time: str, end_time: str, summary_type: str = "Average"
+    web_id: str,
+    start_time: str,
+    end_time: str,
+    summary_type: str = "Average",
+    summary_duration: str = "",
 ) -> str:
     """Get a statistical summary for a PI point over a time range.
 
     summary_type examples: Average, Minimum, Maximum, Total, Count, StdDev, Range.
+    Set summary_duration (e.g. '1h') to get one summary per interval.
     """
-    return _json(get_client().get_point_summary(web_id, start_time, end_time, summary_type))
+    return _json(
+        get_client().get_point_summary(
+            web_id, start_time, end_time, summary_type, summary_duration or None
+        )
+    )
 
 
 @mcp.tool()
@@ -183,6 +192,68 @@ def get_point_values(web_ids: list[str]) -> str:
         raise ValueError(f"at most {MAX_BULK} WebIds per call")
     client = get_client()
     return _json({web_id: client.get_point_value(web_id) for web_id in web_ids})
+
+
+@mcp.tool()
+def get_stream_interpolated(
+    web_id: str, start_time: str, end_time: str, interval: str = "1h"
+) -> str:
+    """Get interpolated values on a regular time grid for a point or AF attribute WebId."""
+    return _json(get_client().get_stream_interpolated(web_id, start_time, end_time, interval))
+
+
+@mcp.tool()
+def get_stream_interpolated_at_times(web_id: str, times: list[str]) -> str:
+    """Get interpolated values at specific timestamps for a point or AF attribute WebId."""
+    return _json(get_client().get_stream_interpolated_at_times(web_id, times[:MAX_BULK]))
+
+
+@mcp.tool()
+def get_stream_plot(web_id: str, start_time: str, end_time: str, intervals: int = 24) -> str:
+    """Get decimated values that preserve peaks, for trending a point or AF attribute."""
+    return _json(get_client().get_stream_plot(web_id, start_time, end_time, intervals))
+
+
+@mcp.tool()
+def get_stream_recorded(
+    web_id: str, start_time: str, end_time: str, max_count: int = 100
+) -> str:
+    """Get archived values for a point or AF attribute WebId between two times."""
+    return _json(get_client().get_stream_recorded(web_id, start_time, end_time, max_count))
+
+
+@mcp.tool()
+def get_stream_summary(
+    web_id: str,
+    start_time: str,
+    end_time: str,
+    summary_type: str = "Average",
+    summary_duration: str = "",
+) -> str:
+    """Get a summary for a point or AF attribute WebId. summary_duration gives per-interval results."""
+    return _json(
+        get_client().get_stream_summary(
+            web_id, start_time, end_time, summary_type, summary_duration or None
+        )
+    )
+
+
+@mcp.tool()
+def get_attribute_by_path(path: str) -> str:
+    """Get an AF attribute by path, e.g. \\\\AFSERVER\\DB\\Plant\\Unit1|Temperature."""
+    return _json(get_client().get_attribute_by_path(path))
+
+
+@mcp.tool()
+def get_element(web_id: str) -> str:
+    """Get an AF element by WebId, including its template and category."""
+    return _json(get_client().get_element(web_id))
+
+
+@mcp.tool()
+def get_system_status() -> str:
+    """Get PI Web API system status, if the server allows it."""
+    return _json(get_client().get_system_status())
 
 
 def main() -> None:

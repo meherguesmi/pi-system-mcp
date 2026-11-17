@@ -125,3 +125,51 @@ def test_from_env_requires_url(monkeypatch):
     monkeypatch.delenv("PI_WEB_API_URL", raising=False)
     with pytest.raises(PIConfigError):
         PIClient.from_env()
+
+
+def test_interpolated_at_times_repeats_time_param():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"Items": []})
+
+    make_client(handler).get_stream_interpolated_at_times("A1", ["*-1h", "*-2h"])
+
+    assert "/streams/A1/interpolatedattimes" in seen["url"]
+    assert seen["url"].count("time=") == 2
+
+
+def test_summary_duration_only_sent_when_set():
+    urls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json={"Items": []})
+
+    c = make_client(handler)
+    c.get_point_summary("P1", "*-1d", "*")
+    c.get_point_summary("P1", "*-1d", "*", summary_duration="1h")
+
+    assert "summaryDuration" not in urls[0]
+    assert "summaryDuration=1h" in urls[1]
+
+
+def test_ca_file_env_sets_verify(monkeypatch):
+    monkeypatch.setenv("PI_WEB_API_URL", BASE)
+    monkeypatch.setenv("PI_AUTH_MODE", "anonymous")
+    monkeypatch.setenv("PI_CA_FILE", "/does/not/matter.pem")
+    captured = {}
+
+    import pi_system_mcp.client as mod
+
+    real = mod.httpx.Client
+
+    def fake(*args, **kwargs):
+        captured["verify"] = kwargs["verify"]
+        return real(transport=httpx.MockTransport(lambda r: httpx.Response(200)), base_url=BASE)
+
+    monkeypatch.setattr(mod.httpx, "Client", fake)
+    PIClient.from_env()
+
+    assert captured["verify"] == "/does/not/matter.pem"

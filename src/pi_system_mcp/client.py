@@ -22,7 +22,7 @@ class PIClient:
         username: str | None = None,
         password: str | None = None,
         bearer_token: str | None = None,
-        verify_ssl: bool = True,
+        verify_ssl: bool | str = True,
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
@@ -61,7 +61,14 @@ class PIClient:
         base_url = os.environ.get("PI_WEB_API_URL")
         if not base_url:
             raise PIConfigError("PI_WEB_API_URL must be set, e.g. https://pi-server/piwebapi")
-        verify = os.environ.get("PI_VERIFY_SSL", "true").lower() not in ("false", "0", "no")
+        verify: bool | str = os.environ.get("PI_VERIFY_SSL", "true").lower() not in (
+            "false",
+            "0",
+            "no",
+        )
+        ca_file = os.environ.get("PI_CA_FILE")
+        if ca_file and verify:
+            verify = ca_file
         username = os.environ.get("PI_USERNAME")
         password = os.environ.get("PI_PASSWORD")
         default_mode = "basic" if username or password else "anonymous"
@@ -114,13 +121,19 @@ class PIClient:
         )
 
     def get_point_summary(
-        self, web_id: str, start_time: str, end_time: str, summary_type: str = "Average"
+        self,
+        web_id: str,
+        start_time: str,
+        end_time: str,
+        summary_type: str = "Average",
+        summary_duration: str | None = None,
     ) -> dict[str, Any]:
         return self._get(
             f"points/{web_id}/summary",
             startTime=start_time,
             endTime=end_time,
             summaryType=summary_type,
+            summaryDuration=summary_duration,
         )
 
     # Asset Framework
@@ -189,3 +202,65 @@ class PIClient:
 
     def get_point_end(self, web_id: str) -> dict[str, Any]:
         return self._get(f"streams/{web_id}/end")
+
+    # Streams: work for both PI points and AF attributes
+
+    def get_stream_interpolated(
+        self, web_id: str, start_time: str, end_time: str, interval: str = "1h"
+    ) -> dict[str, Any]:
+        return self._get(
+            f"streams/{web_id}/interpolated",
+            startTime=start_time,
+            endTime=end_time,
+            interval=interval,
+        )
+
+    def get_stream_interpolated_at_times(self, web_id: str, times: list[str]) -> dict[str, Any]:
+        return self._get(f"streams/{web_id}/interpolatedattimes", time=times)
+
+    def get_stream_plot(
+        self, web_id: str, start_time: str, end_time: str, intervals: int = 24
+    ) -> dict[str, Any]:
+        return self._get(
+            f"streams/{web_id}/plot",
+            startTime=start_time,
+            endTime=end_time,
+            intervals=intervals,
+        )
+
+    def get_stream_recorded(
+        self, web_id: str, start_time: str, end_time: str, max_count: int = 100
+    ) -> dict[str, Any]:
+        return self._get(
+            f"streams/{web_id}/recorded",
+            startTime=start_time,
+            endTime=end_time,
+            maxCount=max_count,
+        )
+
+    def get_stream_summary(
+        self,
+        web_id: str,
+        start_time: str,
+        end_time: str,
+        summary_type: str = "Average",
+        summary_duration: str | None = None,
+    ) -> dict[str, Any]:
+        return self._get(
+            f"streams/{web_id}/summary",
+            startTime=start_time,
+            endTime=end_time,
+            summaryType=summary_type,
+            summaryDuration=summary_duration,
+        )
+
+    # Other lookups
+
+    def get_attribute_by_path(self, path: str) -> dict[str, Any]:
+        return self._get("attributes", path=path)
+
+    def get_element(self, web_id: str) -> dict[str, Any]:
+        return self._get(f"elements/{web_id}")
+
+    def get_system_status(self) -> dict[str, Any]:
+        return self._get("system/status")

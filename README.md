@@ -12,6 +12,7 @@ It exposes tools to browse PI Data Archive points, read current and historical v
 | `PI_AUTH_MODE` | no | `basic`, `bearer`, `kerberos`, or `anonymous`. Defaults to `basic` if credentials are set, otherwise `anonymous`. |
 | `PI_USERNAME` / `PI_PASSWORD` | for `basic` | Basic auth credentials. |
 | `PI_BEARER_TOKEN` | for `bearer` | Bearer token sent as `Authorization: Bearer ...`. |
+| `PI_CA_FILE` | no | Path to a PEM CA bundle for servers that use a private CA. Ignored when `PI_VERIFY_SSL=false`. |
 | `PI_VERIFY_SSL` | no | Set `false` only for test servers with self-signed certificates. Default `true`. |
 
 Kerberos needs the optional extra and a valid ticket (`kinit`) on the host:
@@ -49,13 +50,15 @@ Example MCP client entry:
 All tools are read-only.
 
 - Data Archive: `list_data_servers`, `get_point_by_path`, `get_point`, `search_points`, `get_point_value`, `get_point_values`, `get_point_end`, `get_point_recorded`, `get_point_summary`
-- Asset Framework: `list_asset_servers`, `list_asset_databases`, `search_elements`, `get_element_by_path`, `list_child_elements`, `get_element_attributes`, `search_attributes`, `get_attribute_value`, `search_event_frames`, `list_element_templates`, `list_element_categories`
+- Streams (point or AF attribute WebIds): `get_stream_recorded`, `get_stream_interpolated`, `get_stream_interpolated_at_times`, `get_stream_plot`, `get_stream_summary`
+- Asset Framework: `list_asset_servers`, `list_asset_databases`, `search_elements`, `get_element_by_path`, `list_child_elements`, `get_element_attributes`, `search_attributes`, `get_attribute_value`, `search_event_frames`, `list_element_templates`, `list_element_categories`, `get_element`, `get_attribute_by_path`
+- Server: `get_system_status`
 
 Typical flow: `list_data_servers` → `search_points` → `get_point_value` or `get_point_recorded` using the returned `WebId`.
 
 ## Agent and skills
 
-- `agents/pi-system-agent.md` is an agent prompt. It routes PI questions to the right tools and skills, and it keeps the server's read-only rule.
+- `agents/pi-system-agent.md` is an agent prompt. It has a tool selection guide, investigation playbooks, and guardrails, and it keeps the server's read-only rule.
 - `skills/*/SKILL.md` are guides for PI Web API, time strings, AF, templates, SMT, OMF, analytics, and troubleshooting.
 
 Install the agent and skills in a client that loads them, such as Claude Code or GitHub Copilot. Then register the MCP server above. The skills are based on search snippets of the AVEVA docs, not the full pages, so check the cited pages before relying on them.
